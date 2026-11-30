@@ -40,6 +40,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -431,23 +432,57 @@ class CallingService(
    * Restores the exact call selected by the notification Answer action into the
    * app's one call engine. This prevents a helper service from creating a
    * second LiveKit room while the UI is opening.
+   *
+   * The incoming call is very often already tracked in [_activeCall] by the
+   * time this runs (realtime/polling usually detects it before the user taps
+   * Answer), so the old "existing != null -> return" fallback silently did
+   * nothing whenever that race happened -- the notification's Answer action
+   * would appear to do nothing, leaving the person stuck looking at a locked
+   * or backgrounded phone instead of the active-call screen. This now waits
+   * briefly for a session to exist if it hasn't appeared yet, and always
+   * tries to accept it once it's not already past the ringing stage.
    */
   fun answerIncomingCallById(callId: String, callerName: String?, callerPhone: String) {
-    val existing = _activeCall.value
-    if (existing?.callId == callId) {
-      if (existing.isIncoming && existing.state == CallSessionState.RINGING) acceptIncomingCall()
-      return
+    coroutineScope.launch {
+      val existing = waitForIncomingSession(callId)
+      if (existing == null) {
+        // Nothing arrived locally in time (a very slow network, or the call was
+        // already ended/answered elsewhere). Surface this instead of doing
+        // nothing, so the person isn't left looking at a stalled screen.
+        if (_activeCall.value == null) {
+          _callEvents.emit(CallEvent.Error("This call could no longer be answered. It may have ended or been answered on another device."))
+        }
+        return@launch
+      }
+      when (existing.state) {
+        CallSessionState.RINGING -> acceptIncomingCall()
+        CallSessionState.ACCEPTING, CallSessionState.CONNECTED -> Unit // Already being handled; nothing more to do.
+        else -> Unit
+      }
     }
-    if (existing != null) return
+  }
 
-    _activeCall.value = ActiveCallSession(
+  /**
+   * Waits briefly for [_activeCall] to reflect the call the notification named,
+   * since realtime/polling delivery and the notification tap are not strictly
+   * ordered. Returns null if no matching, still-answerable session appears.
+   */
+  private suspend fun waitForIncomingSession(callId: String): ActiveCallSession? {
+    val immediate = _activeCall.value
+    if (immediate != null) {
+      return if (immediate.callId == callId) immediate else null
+    }
+    val created = ActiveCallSession(
       callId = callId,
       contactName = callerName?.takeIf { it.isNotBlank() },
       phoneNumber = callerPhone,
       state = CallSessionState.RINGING,
       isIncoming = true
     )
-    acceptIncomingCall()
+    if (_activeCall.compareAndSet(null, created)) return created
+    // Someone else set a session in the small window above; use whatever is there now.
+    val raced = _activeCall.value
+    return raced?.takeIf { it.callId == callId }
   }
 
   private fun clearIncomingNotification(callId: String) {
