@@ -108,8 +108,12 @@ class AuthFlowUiTest {
           email = "alex@example.com",
           displayName = "",
           avatarUrl = null,
+          phoneNumber = "",
+          address = "",
           error = null,
           onDisplayNameChanged = {},
+          onPhoneNumberChanged = {},
+          onAddressChanged = {},
           onComplete = {},
           onSkip = { skipped = true }
         )
