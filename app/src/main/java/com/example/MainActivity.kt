@@ -579,7 +579,9 @@ fun LineCallApp(
 
       ScreenState.PROFILE_SETUP -> {
         ProfileSetupScreen(
+          email = currentUser?.email.orEmpty(),
           displayName = displayNameInput,
+          avatarUrl = currentUser?.avatarUrl,
           error = authError,
           onDisplayNameChanged = { viewModel.updateDisplayNameInput(it) },
           onComplete = { viewModel.completeProfileSetup() },
