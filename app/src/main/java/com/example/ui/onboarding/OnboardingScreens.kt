@@ -676,6 +676,7 @@ fun ProfileSetupScreen(
   phoneNumber: String,
   address: String,
   error: String?,
+  busy: Boolean,
   onDisplayNameChanged: (String) -> Unit,
   onPhoneNumberChanged: (String) -> Unit,
   onAddressChanged: (String) -> Unit,
@@ -850,6 +851,7 @@ fun ProfileSetupScreen(
           focusManager.clearFocus(force = true)
           onComplete()
         },
+        enabled = !busy,
         modifier = Modifier
           .fillMaxWidth()
           .height(52.dp)
@@ -860,7 +862,9 @@ fun ProfileSetupScreen(
           contentColor = Color.White
         )
       ) {
-        Text(
+        if (busy) {
+          CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+        } else Text(
           text = "Complete Setup",
           style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
         )
