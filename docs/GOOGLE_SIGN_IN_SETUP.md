@@ -6,7 +6,7 @@ The Android client now uses Credential Manager to obtain a Google ID token and e
 
 1. In Google Cloud Console, configure an OAuth consent screen and create an **OAuth 2.0 Web application** client.
 2. In the same Google Cloud project, create an **Android** OAuth client for package name `com.aistudio.linecall.vczr` using the SHA-1 fingerprint for each certificate that signs the app (debug and release/upload as applicable).
-3. In Supabase Dashboard → Authentication → Sign In / Providers → Google, enable Google and provide the Google Web application client ID and client secret.
+3. In Supabase Dashboard → Authentication → Sign In / Providers → Google, enable Google and add both the Web application client ID and Android client ID to the provider's Client IDs list, plus the Web client secret.
 4. Copy the Google **Web application client ID** (not the Android client ID) into `GOOGLE_WEB_CLIENT_ID` in `app/src/main/java/com/example/services/BackendConfig.kt`.
 5. Build and test on a physical Android device with Google Play services. Test both a first-time Google account and an account that already has a Line Call profile.
 
