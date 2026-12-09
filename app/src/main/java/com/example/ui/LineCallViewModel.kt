@@ -161,6 +161,9 @@ class LineCallViewModel(application: Application) : AndroidViewModel(application
   private val _displayNameInput = MutableStateFlow("")
   val displayNameInput: StateFlow<String> = _displayNameInput.asStateFlow()
 
+  private val _addressInput = MutableStateFlow("")
+  val addressInput: StateFlow<String> = _addressInput.asStateFlow()
+
   private val _authError = MutableStateFlow<String?>(null)
   val authError: StateFlow<String?> = _authError.asStateFlow()
 
@@ -609,6 +612,11 @@ class LineCallViewModel(application: Application) : AndroidViewModel(application
     _authError.value = null
   }
 
+  fun updateAddressInput(address: String) {
+    _addressInput.value = address
+    _authError.value = null
+  }
+
   fun saveDisplayName(name: String) {
     _displayNameInput.value = name
     viewModelScope.launch {
@@ -731,12 +739,14 @@ class LineCallViewModel(application: Application) : AndroidViewModel(application
 
   fun completeProfileSetup() {
     viewModelScope.launch {
-      if (_displayNameInput.value.isNotBlank()) {
-        val result = userProfileService.updateProfile(_displayNameInput.value)
-        if (result.isFailure) {
-          _authError.value = result.exceptionOrNull()?.message ?: "Could not save your profile."
-          return@launch
-        }
+      val result = userProfileService.saveOptionalProfileDetails(
+        displayName = _displayNameInput.value,
+        phoneNumber = _phoneInput.value,
+        address = _addressInput.value
+      )
+      if (result.isFailure) {
+        _authError.value = result.exceptionOrNull()?.message ?: "Could not save your profile."
+        return@launch
       }
       enterMainApp()
     }
