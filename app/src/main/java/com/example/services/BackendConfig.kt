@@ -5,7 +5,8 @@ object BackendConfig {
   const val SUPABASE_URL = "https://ohytvswlxyttldmocjch.supabase.co"
   const val SUPABASE_ANON_KEY = "sb_publishable_qvp4AJPUqV3c8foFMxAPGw_YRWCVmW7"
   const val AUTH_REDIRECT_URL = "linecall://auth/callback"
-  // Set this to the Google OAuth Web client ID used by the Supabase Google provider.\n  const val GOOGLE_WEB_CLIENT_ID = ""
+  // Set this to the Google OAuth Web client ID used by the Supabase Google provider.
+  const val GOOGLE_WEB_CLIENT_ID = ""
 
   val isSupabaseConfigured: Boolean
     get() = SUPABASE_URL.isNotBlank() && SUPABASE_ANON_KEY.isNotBlank()
