@@ -105,7 +105,9 @@ class AuthFlowUiTest {
     composeRule.setContent {
       LineCallTheme {
         ProfileSetupScreen(
+          email = "alex@example.com",
           displayName = "",
+          avatarUrl = null,
           error = null,
           onDisplayNameChanged = {},
           onComplete = {},
