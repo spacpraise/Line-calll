@@ -378,6 +378,34 @@ class LineCallViewModel(application: Application) : AndroidViewModel(application
   fun updatePasswordInput(value: String) { _passwordInput.value = value; _authError.value = null }
   fun updateConfirmPasswordInput(value: String) { _confirmPasswordInput.value = value; _authError.value = null }
 
+  fun signInWithGoogleIdToken(idToken: String) {
+    if (_isAuthBusy.value) return
+    viewModelScope.launch {
+      _isAuthBusy.value = true
+      _authError.value = null
+      _authNotice.value = null
+      supabase.signInWithGoogleIdToken(idToken).onSuccess { result ->
+        val user = result.user
+        authService.updateCurrentUser(user)
+        userProfileService.setUser(user)
+        _emailInput.value = user.email
+        _phoneInput.value = user.phoneNumber
+        _displayNameInput.value = user.displayName
+        _passwordInput.value = ""
+        _authError.value = null
+        if (result.isNewUser) {
+          _currentScreen.value = ScreenState.PROFILE_SETUP
+        } else {
+          _currentScreen.value = ScreenState.MAIN_APP
+          startIncomingCallPollingIfForeground()
+        }
+      }.onFailure { error ->
+        _authError.value = error.message ?: "Google sign-in failed. Please try again."
+      }
+      _isAuthBusy.value = false
+    }
+  }
+
   fun signIn() {
     val identifier = _loginIdentifier.value.trim()
     val password = _passwordInput.value
