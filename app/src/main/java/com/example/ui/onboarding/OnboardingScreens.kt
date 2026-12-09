@@ -28,6 +28,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Person
@@ -39,6 +41,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -211,7 +214,9 @@ fun PasswordSetupScreen(
 
 @Composable
 fun WelcomeScreen(
-  onGetStarted: () -> Unit
+  busy: Boolean,
+  error: String?,
+  onGoogleSignIn: () -> Unit
 ) {
   Surface(
     modifier = Modifier.fillMaxSize(),
@@ -227,7 +232,6 @@ fun WelcomeScreen(
     ) {
       Spacer(modifier = Modifier.height(20.dp))
 
-      // Center Brand Identity
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -241,14 +245,11 @@ fun WelcomeScreen(
         ) {
           Icon(
             imageVector = Icons.Rounded.Phone,
-            contentDescription = "Line Call Logo",
+            contentDescription = "Line Call",
             tint = CallGreen,
             modifier = Modifier.size(42.dp)
           )
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
         Text(
           text = "LINE CALL",
           style = MaterialTheme.typography.headlineMedium.copy(
@@ -257,17 +258,13 @@ fun WelcomeScreen(
           ),
           color = MaterialTheme.colorScheme.onBackground
         )
-
         Text(
           text = "Your world. One call away.",
-          style = MaterialTheme.typography.titleMedium.copy(
-            fontWeight = FontWeight.SemiBold
-          ),
+          style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
           color = MaterialTheme.colorScheme.onBackground
         )
-
         Text(
-          text = "Make crystal-clear voice calls to people around the world using the internet.",
+          text = "Make clear voice calls to people around the world.",
           style = MaterialTheme.typography.bodyLarge,
           color = MaterialTheme.colorScheme.secondary,
           textAlign = TextAlign.Center,
@@ -275,30 +272,49 @@ fun WelcomeScreen(
         )
       }
 
-      // Bottom Action Buttons
       Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
       ) {
         Button(
-          onClick = onGetStarted,
-          modifier = Modifier
-            .fillMaxWidth()
-            .height(54.dp)
-            .testTag("get_started_button"),
+          onClick = onGoogleSignIn,
+          enabled = !busy,
+          modifier = Modifier.fillMaxWidth().height(54.dp).testTag("google_sign_in_button"),
           shape = RoundedCornerShape(14.dp),
           colors = ButtonDefaults.buttonColors(
             containerColor = Color(0xFF111111),
             contentColor = Color.White
           )
         ) {
-          Text(
-            text = "Get Started",
-            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
-          )
+          if (busy) {
+            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+          } else {
+            Text("G", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Spacer(Modifier.width(12.dp))
+            Text("Continue with Google", fontWeight = FontWeight.SemiBold)
+          }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        OutlinedButton(
+          onClick = {},
+          enabled = false,
+          modifier = Modifier.fillMaxWidth().height(54.dp).testTag("phone_sign_in_locked"),
+          shape = RoundedCornerShape(14.dp)
+        ) {
+          Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(17.dp))
+          Spacer(Modifier.width(10.dp))
+          Text("Continue with phone · Coming soon")
+        }
+
+        if (!error.isNullOrBlank()) {
+          Text(
+            text = error,
+            color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+          )
+        }
+        Spacer(modifier = Modifier.height(12.dp))
       }
     }
   }
@@ -674,18 +690,14 @@ fun ProfileSetupScreen(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.End
       ) {
-        TextButton(
+        IconButton(
           onClick = {
             focusManager.clearFocus(force = true)
             onSkip()
           },
           modifier = Modifier.testTag("skip_profile_setup")
         ) {
-          Text(
-            text = "Skip",
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = MaterialTheme.colorScheme.secondary
-          )
+          Icon(Icons.Rounded.Close, contentDescription = "Skip profile setup")
         }
       }
 
