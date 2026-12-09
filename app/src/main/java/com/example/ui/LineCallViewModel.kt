@@ -738,7 +738,9 @@ class LineCallViewModel(application: Application) : AndroidViewModel(application
   }
 
   fun completeProfileSetup() {
+    if (_isAuthBusy.value) return
     viewModelScope.launch {
+      _isAuthBusy.value = true
       val result = userProfileService.saveOptionalProfileDetails(
         displayName = _displayNameInput.value,
         phoneNumber = _phoneInput.value,
@@ -746,9 +748,11 @@ class LineCallViewModel(application: Application) : AndroidViewModel(application
       )
       if (result.isFailure) {
         _authError.value = result.exceptionOrNull()?.message ?: "Could not save your profile."
+        _isAuthBusy.value = false
         return@launch
       }
       enterMainApp()
+      _isAuthBusy.value = false
     }
   }
 
