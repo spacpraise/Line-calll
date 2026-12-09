@@ -141,7 +141,7 @@ class LineCallSupabaseClient(context: Context) {
       val createdAt = authUser.optString("created_at")
       val lastSignInAt = authUser.optString("last_sign_in_at")
       val createdInThisSignIn = createdAt.isNotBlank() && lastSignInAt.isNotBlank() &&
-        createdAt.take(19) == lastSignInAt.take(19)
+        createdAt.take(16) == lastSignInAt.take(16)
       val isNewUser = createdInThisSignIn || existingRows == null || existingRows.length() == 0
       val profile = getOrCreateProfileBlocking(authUser)
       GoogleSignInResult(profile, isNewUser)
