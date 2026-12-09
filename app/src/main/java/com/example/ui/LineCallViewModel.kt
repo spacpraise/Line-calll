@@ -381,13 +381,13 @@ class LineCallViewModel(application: Application) : AndroidViewModel(application
   fun updatePasswordInput(value: String) { _passwordInput.value = value; _authError.value = null }
   fun updateConfirmPasswordInput(value: String) { _confirmPasswordInput.value = value; _authError.value = null }
 
-  fun signInWithGoogleIdToken(idToken: String) {
+  fun signInWithGoogleIdToken(idToken: String, nonce: String) {
     if (_isAuthBusy.value) return
     viewModelScope.launch {
       _isAuthBusy.value = true
       _authError.value = null
       _authNotice.value = null
-      supabase.signInWithGoogleIdToken(idToken).onSuccess { result ->
+      supabase.signInWithGoogleIdToken(idToken, nonce).onSuccess { result ->
         val user = result.user
         authService.updateCurrentUser(user)
         userProfileService.setUser(user)
