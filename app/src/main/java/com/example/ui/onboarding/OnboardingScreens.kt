@@ -673,8 +673,12 @@ fun ProfileSetupScreen(
   email: String,
   displayName: String,
   avatarUrl: String?,
+  phoneNumber: String,
+  address: String,
   error: String?,
   onDisplayNameChanged: (String) -> Unit,
+  onPhoneNumberChanged: (String) -> Unit,
+  onAddressChanged: (String) -> Unit,
   onComplete: () -> Unit,
   onSkip: () -> Unit
 ) {
@@ -801,6 +805,32 @@ fun ProfileSetupScreen(
           focusedBorderColor = MaterialTheme.colorScheme.onBackground,
           unfocusedBorderColor = MaterialTheme.colorScheme.outline
         )
+      )
+
+      Spacer(modifier = Modifier.height(14.dp))
+
+      OutlinedTextField(
+        value = phoneNumber,
+        onValueChange = onPhoneNumberChanged,
+        placeholder = { Text("+2348012345678") },
+        label = { Text("Phone number (Optional)") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+        modifier = Modifier.fillMaxWidth().testTag("profile_phone_input"),
+        shape = RoundedCornerShape(12.dp)
+      )
+
+      Spacer(modifier = Modifier.height(14.dp))
+
+      OutlinedTextField(
+        value = address,
+        onValueChange = onAddressChanged,
+        placeholder = { Text("Your address") },
+        label = { Text("Address (Optional)") },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+        modifier = Modifier.fillMaxWidth().testTag("profile_address_input"),
+        shape = RoundedCornerShape(12.dp)
       )
 
       if (error != null) {
