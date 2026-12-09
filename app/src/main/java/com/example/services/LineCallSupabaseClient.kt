@@ -109,16 +109,17 @@ class LineCallSupabaseClient(context: Context) {
     }
   }
 
-  suspend fun signInWithGoogleIdToken(idToken: String): Result<GoogleSignInResult> = withContext(Dispatchers.IO) {
+  suspend fun signInWithGoogleIdToken(idToken: String, nonce: String): Result<GoogleSignInResult> = withContext(Dispatchers.IO) {
     runCatching {
       check(isConfigured) { "Supabase is not configured." }
       require(idToken.isNotBlank()) { "Google did not return an ID token. Please try again." }
+      require(nonce.isNotBlank()) { "Google sign-in nonce is missing. Please try again." }
       val session = execute(
         Request.Builder()
           .url("${BackendConfig.SUPABASE_URL}/auth/v1/token?grant_type=id_token")
           .header("apikey", BackendConfig.SUPABASE_ANON_KEY)
           .post(
-            JSONObject().put("provider", "google").put("id_token", idToken)
+            JSONObject().put("provider", "google").put("id_token", idToken).put("nonce", nonce)
               .toString().toRequestBody(jsonType)
           )
           .build()
