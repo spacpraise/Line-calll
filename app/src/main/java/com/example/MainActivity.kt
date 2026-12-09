@@ -9,6 +9,8 @@ import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
+import java.security.MessageDigest
+import java.util.UUID
 import androidx.activity.ComponentActivity
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
@@ -199,9 +201,14 @@ fun LineCallApp(
     }
     coroutineScope.launch {
       try {
+        val rawNonce = UUID.randomUUID().toString()
+        val hashedNonce = MessageDigest.getInstance("SHA-256")
+          .digest(rawNonce.toByteArray())
+          .joinToString("") { byte -> "%02x".format(byte) }
         val googleOption = GetGoogleIdOption.Builder()
           .setFilterByAuthorizedAccounts(false)
           .setServerClientId(webClientId)
+          .setNonce(hashedNonce)
           .setAutoSelectEnabled(false)
           .build()
         val request = GetCredentialRequest.Builder()
@@ -213,7 +220,7 @@ fun LineCallApp(
           credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
         ) {
           val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
-          viewModel.signInWithGoogleIdToken(googleCredential.idToken)
+          viewModel.signInWithGoogleIdToken(googleCredential.idToken, rawNonce)
         } else {
           Toast.makeText(context, "Choose a Google account to continue.", Toast.LENGTH_LONG).show()
         }
