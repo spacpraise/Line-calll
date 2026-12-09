@@ -66,6 +66,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -668,7 +670,9 @@ fun PhoneNumberSetupScreen(
 
 @Composable
 fun ProfileSetupScreen(
+  email: String,
   displayName: String,
+  avatarUrl: String?,
   error: String?,
   onDisplayNameChanged: (String) -> Unit,
   onComplete: () -> Unit,
@@ -731,7 +735,14 @@ fun ProfileSetupScreen(
             .background(MaterialTheme.colorScheme.surfaceVariant),
           contentAlignment = Alignment.Center
         ) {
-          if (displayName.isNotBlank()) {
+          if (!avatarUrl.isNullOrBlank()) {
+            AsyncImage(
+              model = avatarUrl,
+              contentDescription = "Google profile picture",
+              contentScale = ContentScale.Crop,
+              modifier = Modifier.fillMaxSize().clip(CircleShape)
+            )
+          } else if (displayName.isNotBlank()) {
             Text(
               text = displayName.take(2).uppercase(),
               style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
@@ -756,7 +767,20 @@ fun ProfileSetupScreen(
         )
       }
 
-      Spacer(modifier = Modifier.height(32.dp))
+      Spacer(modifier = Modifier.height(28.dp))
+
+      OutlinedTextField(
+        value = email,
+        onValueChange = {},
+        readOnly = true,
+        enabled = false,
+        label = { Text("Google email") },
+        modifier = Modifier.fillMaxWidth().testTag("profile_google_email"),
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp)
+      )
+
+      Spacer(modifier = Modifier.height(14.dp))
 
       OutlinedTextField(
         value = displayName,
