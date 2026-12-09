@@ -449,6 +449,7 @@ class LineCallSupabaseClient(context: Context) {
               .put("id", id)
               .put("email", email)
               .put("display_name", defaultName)
+              .put("avatar_url", googleAvatar.takeIf { it.isNotBlank() } ?: JSONObject.NULL)
               .toString().toRequestBody(jsonType)
           )
           .build()
