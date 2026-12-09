@@ -234,6 +234,7 @@ fun LineCallApp(
   val emailInput by viewModel.emailInput.collectAsStateWithLifecycle()
   val phoneInput by viewModel.phoneInput.collectAsStateWithLifecycle()
   val displayNameInput by viewModel.displayNameInput.collectAsStateWithLifecycle()
+  val addressInput by viewModel.addressInput.collectAsStateWithLifecycle()
   val loginIdentifier by viewModel.loginIdentifier.collectAsStateWithLifecycle()
   val loginDisplayName by viewModel.loginDisplayName.collectAsStateWithLifecycle()
   val loginAvatarUrl by viewModel.loginAvatarUrl.collectAsStateWithLifecycle()
@@ -582,8 +583,12 @@ fun LineCallApp(
           email = currentUser?.email.orEmpty(),
           displayName = displayNameInput,
           avatarUrl = currentUser?.avatarUrl,
+          phoneNumber = phoneInput,
+          address = addressInput,
           error = authError,
           onDisplayNameChanged = { viewModel.updateDisplayNameInput(it) },
+          onPhoneNumberChanged = { viewModel.updatePhoneInput(it) },
+          onAddressChanged = { viewModel.updateAddressInput(it) },
           onComplete = { viewModel.completeProfileSetup() },
           onSkip = { viewModel.skipProfileSetup() }
         )
