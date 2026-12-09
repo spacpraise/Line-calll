@@ -28,6 +28,8 @@ data class AccountLookupResult(val exists: Boolean, val displayName: String = ""
 
 data class RealtimeCredentials(val supabaseUrl: String, val anonKey: String, val accessToken: String)
 
+data class GoogleSignInResult(val user: UserAccount, val isNewUser: Boolean)
+
 class LineCallSupabaseClient(context: Context) {
   private val http = OkHttpClient.Builder().build()
   private val secureStore = SecureSessionStore(context.applicationContext)
@@ -104,6 +106,39 @@ class LineCallSupabaseClient(context: Context) {
       storeSession(response)
       val authUser = getAuthenticatedUserBlocking()
       getOrCreateProfileBlocking(authUser)
+    }
+  }
+
+  suspend fun signInWithGoogleIdToken(idToken: String): Result<GoogleSignInResult> = withContext(Dispatchers.IO) {
+    runCatching {
+      check(isConfigured) { "Supabase is not configured." }
+      require(idToken.isNotBlank()) { "Google did not return an ID token. Please try again." }
+      val session = execute(
+        Request.Builder()
+          .url("${BackendConfig.SUPABASE_URL}/auth/v1/token?grant_type=id_token")
+          .header("apikey", BackendConfig.SUPABASE_ANON_KEY)
+          .post(
+            JSONObject().put("provider", "google").put("id_token", idToken)
+              .toString().toRequestBody(jsonType)
+          )
+          .build()
+      )
+      check(session.optString("access_token").isNotBlank() && session.optString("refresh_token").isNotBlank()) {
+        "Google sign-in did not return a valid session."
+      }
+      storeSession(session)
+      val authUser = getAuthenticatedUserBlocking()
+      val userId = authUser.getString("id")
+      val existingRows = execute(
+        Request.Builder()
+          .url("${BackendConfig.SUPABASE_URL}/rest/v1/profiles?select=id&id=eq.$userId&limit=1")
+          .headers(userHeaders())
+          .get()
+          .build()
+      ).optJSONArray("data")
+      val isNewUser = existingRows == null || existingRows.length() == 0
+      val profile = getOrCreateProfileBlocking(authUser)
+      GoogleSignInResult(profile, isNewUser)
     }
   }
 
@@ -403,7 +438,7 @@ class LineCallSupabaseClient(context: Context) {
     val profileRows = rows.optJSONArray("data")
     val row = if (profileRows != null && profileRows.length() > 0) profileRows.getJSONObject(0) else null
     if (row == null) {
-      val defaultName = email.substringBefore("@").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
+      val metadata = authUser.optJSONObject("user_metadata") ?: JSONObject()\n      val googleName = metadata.optString("full_name").ifBlank { metadata.optString("name") }\n      val defaultName = googleName.ifBlank { email.substringBefore("@").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() } }\n      val googleAvatar = metadata.optString("avatar_url").ifBlank { metadata.optString("picture") }
       execute(
         Request.Builder()
           .url("${BackendConfig.SUPABASE_URL}/rest/v1/profiles")
@@ -418,7 +453,7 @@ class LineCallSupabaseClient(context: Context) {
           )
           .build()
       )
-      return UserAccount(id, email, "", false, defaultName, null, true)
+      return UserAccount(id, email, "", false, defaultName, googleAvatar.takeIf { it.isNotBlank() }, true)
     }
     val profilePhone = row.optString("phone_number").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
     val profileName = row.optString("display_name").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
