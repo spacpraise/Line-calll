@@ -384,7 +384,6 @@ fun PhoneNumberSetupScreen(
       modifier = Modifier
         .fillMaxSize()
         .windowInsetsPadding(WindowInsets.statusBars)
-        .verticalScroll(rememberScrollState())
         .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
       IconButton(
@@ -693,6 +692,7 @@ fun ProfileSetupScreen(
       modifier = Modifier
         .fillMaxSize()
         .windowInsetsPadding(WindowInsets.statusBars)
+        .verticalScroll(rememberScrollState())
         .padding(horizontal = 24.dp, vertical = 16.dp)
     ) {
       Row(
