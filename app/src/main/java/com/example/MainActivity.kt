@@ -593,6 +593,7 @@ fun LineCallApp(
           phoneNumber = phoneInput,
           address = addressInput,
           error = authError,
+          busy = isAuthBusy,
           onDisplayNameChanged = { viewModel.updateDisplayNameInput(it) },
           onPhoneNumberChanged = { viewModel.updatePhoneInput(it) },
           onAddressChanged = { viewModel.updateAddressInput(it) },
