@@ -10,6 +10,12 @@ import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialException
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -33,6 +39,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,8 +77,10 @@ import com.example.ui.settings.SettingsScreen
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.LineCallTheme
 import com.example.services.IncomingCallLifecycleService
+import com.example.services.BackendConfig
 import com.example.update.LineCallUpdateManager
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : ComponentActivity() {
@@ -174,6 +183,47 @@ fun LineCallApp(
 ) {
   val context = LocalContext.current
   val hostActivity = context as? MainActivity
+  val credentialManager = remember(context) { CredentialManager.create(context) }
+  val coroutineScope = rememberCoroutineScope()
+
+  fun launchGoogleSignIn() {
+    val activity = context as? ComponentActivity
+    if (activity == null) {
+      Toast.makeText(context, "Google sign-in is unavailable on this screen.", Toast.LENGTH_LONG).show()
+      return
+    }
+    val webClientId = BackendConfig.GOOGLE_WEB_CLIENT_ID
+    if (webClientId.isBlank()) {
+      Toast.makeText(context, "Google sign-in setup is incomplete. Add the Google OAuth Web client ID to BackendConfig.", Toast.LENGTH_LONG).show()
+      return
+    }
+    coroutineScope.launch {
+      try {
+        val googleOption = GetGoogleIdOption.Builder()
+          .setFilterByAuthorizedAccounts(false)
+          .setServerClientId(webClientId)
+          .setAutoSelectEnabled(false)
+          .build()
+        val request = GetCredentialRequest.Builder()
+          .addCredentialOption(googleOption)
+          .build()
+        val response = credentialManager.getCredential(activity, request)
+        val credential = response.credential
+        if (credential is CustomCredential &&
+          credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        ) {
+          val googleCredential = GoogleIdTokenCredential.createFrom(credential.data)
+          viewModel.signInWithGoogleIdToken(googleCredential.idToken)
+        } else {
+          Toast.makeText(context, "Choose a Google account to continue.", Toast.LENGTH_LONG).show()
+        }
+      } catch (error: GetCredentialException) {
+        Toast.makeText(context, error.message ?: "Google sign-in was cancelled or failed.", Toast.LENGTH_LONG).show()
+      } catch (error: Exception) {
+        Toast.makeText(context, error.message ?: "Google sign-in failed. Please try again.", Toast.LENGTH_LONG).show()
+      }
+    }
+  }
   val pendingCallIntent = hostActivity?.pendingIncomingCallIntent
   val pendingAuthCallbackUri = hostActivity?.pendingAuthCallbackUri
   val focusManager = LocalFocusManager.current
@@ -440,7 +490,9 @@ fun LineCallApp(
       }
       ScreenState.WELCOME -> {
         WelcomeScreen(
-          onGetStarted = { viewModel.navigateTo(ScreenState.EMAIL_REGISTRATION) }
+          busy = isAuthBusy,
+          error = authError,
+          onGoogleSignIn = { launchGoogleSignIn() }
         )
       }
 
