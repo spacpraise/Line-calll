@@ -13,6 +13,6 @@ The Android client now uses Credential Manager to obtain a Google ID token and e
 ## Current intentional limitations
 
 - Phone-number authentication is deliberately disabled in the welcome screen. The existing phone-number storage path is not OTP verification and must not be exposed as sign-in.
-- Profile setup is only shown when Google sign-in creates a new Supabase account. Name and avatar are optional; closing the screen skips setup and enters the app.
-- The current repository's `google-services.json` has no OAuth client entries. Register the Android and Web OAuth clients and update the Firebase/Google configuration before release.
+- Profile setup is only shown when Google sign-in creates a new Supabase account. Google email is read-only; name, phone number, address, and the imported Google avatar are optional. A profile phone number is stored as unverified contact information and is not used for authentication. Closing the screen skips setup and enters the app.
+- The current repository's `google-services.json` has no OAuth client entries. Register the Android and Web OAuth clients before release. The profile address column is added by `supabase/migrations/20261209150230_add_optional_profile_address.sql` and is already applied to the linked Supabase project.
 - Google sign-in cannot succeed until the Web client ID and Supabase Google provider credentials are configured. No fake client ID is committed.
