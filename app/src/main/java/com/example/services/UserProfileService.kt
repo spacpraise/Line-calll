@@ -57,6 +57,22 @@ class UserProfileService(
     return result
   }
 
+  suspend fun saveOptionalProfileDetails(
+    displayName: String,
+    phoneNumber: String,
+    address: String
+  ): Result<UserAccount> {
+    val current = _currentUser.value
+      ?: return Result.failure(IllegalStateException("No signed-in account was found."))
+    val cleanPhone = phoneNumber.trim()
+    if (cleanPhone.isNotBlank() && !validateE164(cleanPhone)) {
+      return Result.failure(IllegalArgumentException("Enter the phone number with its country code, for example +2348012345678."))
+    }
+    val result = supabase.saveOptionalProfileDetails(current, displayName, cleanPhone, address)
+    result.onSuccess(::setUser)
+    return result
+  }
+
   suspend fun refreshCurrentUser(): Result<UserAccount> {
     val result = supabase.refreshAuthenticatedProfile()
     result.onSuccess(::setUser)
