@@ -501,14 +501,26 @@ class LineCallSupabaseClient(context: Context) {
       return UserAccount(id, email, "", false, defaultName, googleAvatar.takeIf { it.isNotBlank() }, true)
     }
     val profilePhone = row.optString("phone_number").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
-    val profileName = row.optString("display_name").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+    val storedName = row.optString("display_name").takeIf { it.isNotBlank() && it != "null" }.orEmpty()
+    val storedAvatar = row.optString("avatar_url").takeIf { it.isNotBlank() && it != "null" }
+    val metadata = authUser.optJSONObject("user_metadata") ?: JSONObject()
+    val googleName = metadata.optString("full_name").ifBlank { metadata.optString("name") }
+    val googleAvatar = metadata.optString("avatar_url").ifBlank { metadata.optString("picture") }
+    val profileName = storedName.ifBlank {
+      googleName.ifBlank { email.substringBefore("@").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() } }
+    }
+    val profileAvatar = storedAvatar ?: googleAvatar.takeIf { it.isNotBlank() }
     val profileEmail = row.optString("email", email).ifBlank { email }
-    if (email.isNotBlank() && profileEmail != email) {
+    val profilePatch = JSONObject()
+    if (email.isNotBlank() && profileEmail != email) profilePatch.put("email", email)
+    if (storedName.isBlank() && profileName.isNotBlank()) profilePatch.put("display_name", profileName)
+    if (storedAvatar == null && profileAvatar != null) profilePatch.put("avatar_url", profileAvatar)
+    if (profilePatch.length() > 0) {
       execute(
         Request.Builder()
           .url("${BackendConfig.SUPABASE_URL}/rest/v1/profiles?id=eq.$id")
           .headers(userHeaders())
-          .patch(JSONObject().put("email", email).toString().toRequestBody(jsonType))
+          .patch(profilePatch.toString().toRequestBody(jsonType))
           .build()
       )
     }
@@ -518,7 +530,7 @@ class LineCallSupabaseClient(context: Context) {
       phoneNumber = profilePhone,
       isPhoneVerified = row.optBoolean("phone_verified", false),
       displayName = profileName,
-      avatarUrl = row.optString("avatar_url").takeIf { it.isNotBlank() && it != "null" },
+      avatarUrl = profileAvatar,
       isRegisteredOnBackend = true
     )
   }
