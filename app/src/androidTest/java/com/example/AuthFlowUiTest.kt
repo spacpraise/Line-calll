@@ -2,6 +2,7 @@ package com.example
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -9,6 +10,8 @@ import com.example.data.model.CountryList
 import com.example.ui.onboarding.EmailEntryScreen
 import com.example.ui.onboarding.LoginScreen
 import com.example.ui.onboarding.PhoneNumberSetupScreen
+import com.example.ui.onboarding.WelcomeScreen
+import com.example.ui.onboarding.ProfileSetupScreen
 import com.example.ui.theme.LineCallTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -85,4 +88,33 @@ class AuthFlowUiTest {
     composeRule.onNodeWithTag("existing_account_login_button").performClick()
     composeRule.runOnIdle { assertTrue(loginSelected) }
   }
+  @Test
+  fun welcomeOffersGoogleAndKeepsPhoneAuthenticationLocked() {
+    composeRule.setContent {
+      LineCallTheme {
+        WelcomeScreen(busy = false, error = null, onGoogleSignIn = {})
+      }
+    }
+    composeRule.onNodeWithTag("google_sign_in_button").assertExists()
+    composeRule.onNodeWithTag("phone_sign_in_locked").assertIsNotEnabled()
+  }
+
+  @Test
+  fun profileSetupCanBeDismissedWithoutCompletingFields() {
+    var skipped = false
+    composeRule.setContent {
+      LineCallTheme {
+        ProfileSetupScreen(
+          displayName = "",
+          error = null,
+          onDisplayNameChanged = {},
+          onComplete = {},
+          onSkip = { skipped = true }
+        )
+      }
+    }
+    composeRule.onNodeWithTag("skip_profile_setup").performClick()
+    composeRule.runOnIdle { assertTrue(skipped) }
+  }
+
 }
