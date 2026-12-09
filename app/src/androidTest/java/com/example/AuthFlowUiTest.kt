@@ -111,6 +111,7 @@ class AuthFlowUiTest {
           phoneNumber = "",
           address = "",
           error = null,
+          busy = false,
           onDisplayNameChanged = {},
           onPhoneNumberChanged = {},
           onAddressChanged = {},
