@@ -192,6 +192,40 @@ class LineCallSupabaseClient(context: Context) {
     }
   }
 
+  suspend fun saveOptionalProfileDetails(
+    user: UserAccount,
+    displayName: String,
+    phoneNumber: String,
+    address: String
+  ): Result<UserAccount> = withContext(Dispatchers.IO) {
+    runCatching {
+      val payload = JSONObject()
+      val cleanName = displayName.trim()
+      val cleanPhone = phoneNumber.trim()
+      val cleanAddress = address.trim()
+      if (cleanName.isNotBlank()) payload.put("display_name", cleanName)
+      if (cleanPhone.isNotBlank()) {
+        payload.put("phone_number", cleanPhone)
+        payload.put("phone_verified", false)
+      }
+      if (cleanAddress.isNotBlank()) payload.put("address", cleanAddress)
+      if (payload.length() > 0) {
+        execute(
+          Request.Builder()
+            .url("${BackendConfig.SUPABASE_URL}/rest/v1/profiles?id=eq.${user.id}")
+            .headers(userHeaders())
+            .patch(payload.toString().toRequestBody(jsonType))
+            .build()
+        )
+      }
+      user.copy(
+        displayName = cleanName.ifBlank { user.displayName },
+        phoneNumber = cleanPhone.ifBlank { user.phoneNumber },
+        isPhoneVerified = if (cleanPhone.isNotBlank()) false else user.isPhoneVerified
+      )
+    }
+  }
+
   suspend fun saveFcmToken(userId: String, token: String) = withContext(Dispatchers.IO) {
     require(token.isNotBlank()) { "FCM token is empty." }
     execute(
