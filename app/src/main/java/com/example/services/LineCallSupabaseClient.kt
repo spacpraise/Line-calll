@@ -136,7 +136,13 @@ class LineCallSupabaseClient(context: Context) {
           .get()
           .build()
       ).optJSONArray("data")
-      val isNewUser = existingRows == null || existingRows.length() == 0
+      // A database trigger may create the profile row before the client checks it.
+      // Compare Supabase's creation and most-recent sign-in timestamps as well.
+      val createdAt = authUser.optString("created_at")
+      val lastSignInAt = authUser.optString("last_sign_in_at")
+      val createdInThisSignIn = createdAt.isNotBlank() && lastSignInAt.isNotBlank() &&
+        createdAt.take(19) == lastSignInAt.take(19)
+      val isNewUser = createdInThisSignIn || existingRows == null || existingRows.length() == 0
       val profile = getOrCreateProfileBlocking(authUser)
       GoogleSignInResult(profile, isNewUser)
     }
