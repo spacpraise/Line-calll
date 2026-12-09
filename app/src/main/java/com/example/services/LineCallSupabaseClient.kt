@@ -438,7 +438,10 @@ class LineCallSupabaseClient(context: Context) {
     val profileRows = rows.optJSONArray("data")
     val row = if (profileRows != null && profileRows.length() > 0) profileRows.getJSONObject(0) else null
     if (row == null) {
-      val metadata = authUser.optJSONObject("user_metadata") ?: JSONObject()\n      val googleName = metadata.optString("full_name").ifBlank { metadata.optString("name") }\n      val defaultName = googleName.ifBlank { email.substringBefore("@").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() } }\n      val googleAvatar = metadata.optString("avatar_url").ifBlank { metadata.optString("picture") }
+      val metadata = authUser.optJSONObject("user_metadata") ?: JSONObject()
+      val googleName = metadata.optString("full_name").ifBlank { metadata.optString("name") }
+      val defaultName = googleName.ifBlank { email.substringBefore("@").replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() } }
+      val googleAvatar = metadata.optString("avatar_url").ifBlank { metadata.optString("picture") }
       execute(
         Request.Builder()
           .url("${BackendConfig.SUPABASE_URL}/rest/v1/profiles")
